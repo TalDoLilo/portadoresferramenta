@@ -3,29 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PORTADORES v2.0 - Multiplayer & Visibilidade</title>
-    <!-- Firebase SDK (Compat para arquivo único em HTML) -->
+    <title>PORTADORES RPG - Painel de Combate & Visibilidade</title>
+
+    <!-- Firebase SDK (Compat) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
     <style>
         :root {
-            --bg-color: #0b0b0e;
-            --card-bg: #14141c;
-            --modal-bg: #1a1a26;
-            --accent-red: #8b0000;
-            --accent-purple: #6a1b9a;
-            --accent-orange: #ff5500;
+            --bg-color: #09090d;
+            --card-bg: #12121a;
+            --card-enemy: #1a0f14;
+            --modal-bg: #181824;
+            --accent-red: #990000;
+            --accent-purple: #7b1fa2;
+            --accent-orange: #f57c00;
             --accent-gold: #d4af37;
             --accent-green: #10b981;
-            --text-main: #e0e0e0;
-            --text-muted: #a0a0b0;
-            --border-color: #2a2a3d;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #262636;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             padding: 20px;
@@ -43,19 +46,33 @@
             gap: 15px;
         }
 
+        .logo h1 {
+            font-size: 1.6rem;
+            letter-spacing: 2px;
+            color: #fff;
+        }
+        .logo span { color: var(--accent-red); }
+
+        .controls-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
         .role-selector {
-            background-color: #1a1a28;
+            background-color: #181826;
             border: 1px solid var(--accent-gold);
-            padding: 8px 12px;
+            padding: 6px 12px;
             border-radius: 6px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            font-size: 0.9rem;
+            gap: 8px;
+            font-size: 0.85rem;
         }
 
         .role-selector select {
-            background-color: #0d0d14;
+            background-color: #0a0a10;
             color: var(--accent-gold);
             border: 1px solid var(--border-color);
             padding: 4px 8px;
@@ -67,21 +84,75 @@
         .btn {
             background-color: var(--border-color);
             color: var(--text-main);
-            border: 1px solid var(--border-color);
+            border: none;
             padding: 8px 14px;
             font-weight: bold;
             cursor: pointer;
             border-radius: 4px;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .btn:hover { filter: brightness(1.2); }
-        .btn-main { background-color: var(--accent-red); color: white; border: none; }
-        .btn-gold { background-color: var(--accent-gold); color: #000; border: none; }
-        .btn-green { background-color: var(--accent-green); color: #000; border: none; }
+        .btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+        .btn-main { background-color: var(--accent-red); color: white; }
+        .btn-green { background-color: var(--accent-green); color: #000; }
+        .btn-gold { background-color: var(--accent-gold); color: #000; }
+
+        /* Rolador de Dados TN 5 */
+        .dice-panel {
+            background-color: #141420;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .dice-panel input {
+            width: 60px;
+            background-color: #0a0a10;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 6px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .dice-result {
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: var(--accent-gold);
+            margin-left: auto;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            padding-left: 8px;
+            border-left: 4px solid var(--accent-red);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-title.aliados { border-color: var(--accent-green); }
 
         .tracker-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 18px;
         }
 
         .char-card {
@@ -91,22 +162,34 @@
             padding: 15px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
+            position: relative;
         }
 
-        .char-card.inimigo { border-color: var(--accent-red); }
-        .char-card.oculto { opacity: 0.6; border-style: dashed; }
+        .char-card.inimigo {
+            background-color: var(--card-enemy);
+            border-color: rgba(153, 0, 0, 0.4);
+        }
+
+        .char-card.oculto-mestre {
+            opacity: 0.75;
+            border-style: dashed;
+        }
 
         .char-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
+        }
+
+        .char-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
         }
 
         .badge {
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             padding: 2px 6px;
             border-radius: 3px;
             font-weight: bold;
@@ -114,89 +197,206 @@
         }
         .badge-aliado { background-color: var(--accent-green); color: #000; }
         .badge-inimigo { background-color: var(--accent-red); color: #fff; }
-        
-        .stat-bar { margin: 4px 0; }
-        .stat-header { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+
+        /* Barras e Atributos */
+        .stat-group { display: flex; flex-direction: column; gap: 8px; }
+
+        .stat-bar { margin-top: 2px; }
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+            color: var(--text-muted);
+        }
+
         .boxes { display: flex; gap: 4px; }
         .box {
             flex: 1;
-            height: 18px;
+            height: 16px;
             border: 1px solid var(--border-color);
             border-radius: 3px;
-            background-color: #08080c;
+            background-color: #0a0a10;
+            cursor: pointer;
         }
-        .box.filled-vida { background-color: var(--accent-red); }
+        .box.filled-vida { background-color: var(--accent-red); box-shadow: 0 0 5px rgba(153, 0, 0, 0.5); }
         .box.filled-sobrecarga { background-color: var(--accent-purple); }
+        .box.filled-adrenalina { background-color: var(--accent-orange); }
 
-        .visibility-controls {
-            background-color: #0d0d14;
-            border: 1px dashed var(--accent-gold);
+        .resource-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background-color: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .resource-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .resource-item label { font-size: 0.72rem; color: var(--text-muted); font-weight: bold; }
+
+        /* Controles do Mestre */
+        .gm-controls {
+            background-color: #0b0b12;
+            border: 1px solid #2a2a40;
             padding: 8px;
             border-radius: 6px;
             display: flex;
             flex-direction: column;
             gap: 6px;
-            font-size: 0.78rem;
+            font-size: 0.75rem;
+            margin-top: 5px;
         }
+
+        .gm-title {
+            color: var(--accent-gold);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .vis-btn-group {
+            display: flex;
+            gap: 4px;
+        }
+
         .vis-btn {
-            background-color: #1a1a26;
-            color: var(--text-main);
+            flex: 1;
+            background-color: #161622;
+            color: var(--text-muted);
             border: 1px solid var(--border-color);
-            padding: 4px 6px;
+            padding: 4px;
             border-radius: 3px;
             cursor: pointer;
-            text-align: left;
+            font-size: 0.7rem;
+            text-align: center;
         }
         .vis-btn.ativo { background-color: var(--accent-gold); color: #000; font-weight: bold; }
 
-        .secret-info {
-            background-color: #1a0000;
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top:0; left:0; right:0; bottom:0;
+            background-color: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background-color: var(--modal-bg);
             border: 1px solid var(--accent-red);
-            padding: 6px;
+            padding: 20px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal h2 { font-size: 1.2rem; color: #fff; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 0.8rem; color: var(--text-muted); }
+        .form-group input, .form-group select, .form-group textarea {
+            background-color: #0a0a10;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 8px;
             border-radius: 4px;
-            font-size: 0.8rem;
-            color: #ffaaaa;
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div>
-            <h1>PORTADORES <small style="font-size: 0.9rem; color: var(--accent-red);">v2.0 Online</small></h1>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Modo Multiplayer com Controle de Visibilidade</p>
+        <div class="logo">
+            <h1>PORTADORES <span>v2.0</span></h1>
+            <p style="font-size: 0.75rem; color: var(--text-muted);">Painel de Combate & Visibilidade Simulada</p>
         </div>
 
-        <!-- Seletor de Papel para testes -->
-        <div class="role-selector">
-            <label><strong>Visão Atual:</strong></label>
-            <select id="roleSelect" onchange="mudarPapel(this.value)">
-                <option value="mestre">👑 Mestre (Visão Total)</option>
-                <option value="jogador">⚔️ Jogador (Visão Limitada)</option>
-            </select>
-        </div>
+        <div class="controls-header">
+            <!-- Seletor de Visão -->
+            <div class="role-selector">
+                <label>👁️ Modo:</label>
+                <select id="roleSelect" onchange="alterarPapel(this.value)">
+                    <option value="mestre">👑 Mestre (Ver Tudo)</option>
+                    <option value="jogador">⚔️ Jogador (Visão Restrita)</option>
+                </select>
+            </div>
 
-        <div>
-            <button class="btn btn-green" id="btnCriar" onclick="adicionarFichaExemplo()">+ Criar Ficha Teste</button>
+            <button class="btn btn-main" id="btnNovaFicha" onclick="abrirModal()">+ Criar Ficha</button>
         </div>
     </header>
 
-    <div class="tracker-grid" id="main-container"></div>
+    <!-- ROLADOR DE DADOS TN 5 (SISTEMA PORTADORES) -->
+    <div class="dice-panel">
+        <label><strong>🎲 Teste (TN 5):</strong> Quantos d6?</label>
+        <input type="number" id="diceCount" value="3" min="1" max="20">
+        <button class="btn btn-gold" onclick="rolarDadosPortadores()">Rolar Dados</button>
+        <div class="dice-result" id="diceResult">Aguardando rolagem...</div>
+    </div>
+
+    <!-- SEÇÃO ALIADOS -->
+    <div class="dashboard-section">
+        <div class="section-title aliados">
+            <span>🛡️ Aliados / Jogadores</span>
+        </div>
+        <div class="tracker-grid" id="grid-aliados"></div>
+    </div>
+
+    <!-- SEÇÃO INIMIGOS / NPCS -->
+    <div class="dashboard-section">
+        <div class="section-title">
+            <span>☣️ Ameaças / Inimigos</span>
+        </div>
+        <div class="tracker-grid" id="grid-inimigos"></div>
+    </div>
+
+    <!-- MODAL PARA CRIAR FICHA -->
+    <div class="modal-overlay" id="modalFicha">
+        <div class="modal">
+            <h2>Criar Nova Ficha</h2>
+            <div class="form-group">
+                <label>Nome do Personagem/Ameaça:</label>
+                <input type="text" id="novoNome" placeholder="Ex: Lucas ou Infectado Alfa">
+            </div>
+            <div class="form-group">
+                <label>Tipo:</label>
+                <select id="novoTipo">
+                    <option value="aliado">Aliado / Jogador</option>
+                    <option value="inimigo">Inimigo / NPC</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Vida Máxima (Caixas):</label>
+                <input type="number" id="novaVida" value="6" min="1" max="12">
+            </div>
+            <div class="form-group">
+                <label>Anotações Secretas / Fraquezas (Apenas Mestre vê por padrão):</label>
+                <textarea id="novoDetalhes" rows="3" placeholder="Ex: Vulnerável a fogo. Usa ataque de Sobrecarga no Round 2."></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+                <button class="btn" onclick="fecharModal()">Cancelar</button>
+                <button class="btn btn-green" onclick="salvarNovaFicha()">Salvar Ficha</button>
+            </div>
+        </div>
+    </div>
 
     <script>
-        // 1. CONFIGURAÇÃO DO FIREBASE (Substitua pelos dados do seu projeto depois)
+        // CONFIGURAÇÃO DO FIREBASE (Opcional - insira suas chaves aqui no futuro para sync em tempo real)
         const firebaseConfig = {
-  		apiKey: "AIzaSyCbI6EawXqvDLY5oj8-DwrcOV88wGWTG_Y",
-  		authDomain: "ferramenta-portadores.firebaseapp.com",
- 		projectId: "ferramenta-portadores",
-  		storageBucket: "ferramenta-portadores.firebasestorage.app",
-  		messagingSenderId: "100507788348",
-  		appId: "1:100507788348:web:9c4cbfd99322e05c134f39",
- 		measurementId: "G-3Q9LF2RHXF"
-
+            apiKey: "SUA_API_KEY",
+            authDomain: "seu-projeto.firebaseapp.com",
+            projectId: "seu-projeto",
+            storageBucket: "seu-projeto.appspot.com",
+            messagingSenderId: "00000000000",
+            appId: "1:00000000000:web:0000000000000"
         };
 
-        // Inicializador em modo Local (se não houver Firebase configurado ainda)
         let db = null;
         let modoOnline = false;
 
@@ -205,44 +405,73 @@
                 firebase.initializeApp(firebaseConfig);
                 db = firebase.firestore();
                 modoOnline = true;
-                console.log("Conectado ao Firebase com sucesso!");
             }
         } catch (e) {
-            console.warn("Rodando em modo Local / Demonstração.");
+            console.log("Rodando localmente via localStorage.");
         }
 
-        // State local para demonstração imediata
-        let papelAtual = 'mestre'; // 'mestre' ou 'jogador'
-        let fichas = JSON.parse(localStorage.getItem('portadores_online_mock')) || [
+        // Estado inicial da aplicação
+        let papelAtual = 'mestre';
+        let fichas = JSON.parse(localStorage.getItem('portadores_fichas_v2')) || [
             {
                 id: "1",
-                nome: "Leo (Jogador)",
+                nome: "Gabriel (Portador)",
                 tipo: "aliado",
-                vida: 6,
+                vidaMax: 6,
+                vidaAtual: 6,
                 sobrecarga: 1,
-                detalhes: "Faca de Caça, Lanterna",
-                revelado: { tudo: true, nome: true, vida: true }
+                adrenalina: 2,
+                detalhes: "Possui lanterna UV e pistola tática.",
+                revelado: { nome: true, vida: true, detalhes: true }
             },
             {
                 id: "2",
-                nome: "Criatura das Sombras",
+                nome: "Aberração Acelerada",
                 tipo: "inimigo",
-                vida: 4,
-                sobrecarga: 2,
-                detalhes: "Fraqueza: Fogo. Ataque causa +2 de Sobrecarga.",
-                revelado: { tudo: false, nome: false, vida: false }
+                vidaMax: 6,
+                vidaAtual: 4,
+                sobrecarga: 3,
+                adrenalina: 0,
+                detalhes: "Fraqueza: Fogo. Ataca 2 vezes se tiver Adrenalina.",
+                revelado: { nome: false, vida: false, detalhes: false }
             }
         ];
 
-        function salvarLocal() {
-            localStorage.setItem('portadores_online_mock', JSON.stringify(fichas));
+        function salvarDados() {
+            localStorage.setItem('portadores_fichas_v2', JSON.stringify(fichas));
             render();
         }
 
-        function mudarPapel(novoPapel) {
+        function alterarPapel(novoPapel) {
             papelAtual = novoPapel;
-            document.getElementById('btnCriar').style.display = (papelAtual === 'mestre') ? 'block' : 'none';
+            document.getElementById('btnNovaFicha').style.display = (papelAtual === 'mestre') ? 'inline-flex' : 'none';
             render();
+        }
+
+        // Sistema de Rolagem TN 5 (Portadores)
+        function rolarDadosPortadores() {
+            const qtd = parseInt(document.getElementById('diceCount').value) || 1;
+            let sucessos = 0;
+            let resultados = [];
+
+            for (let i = 0; i < qtd; i++) {
+                const dado = Math.floor(Math.random() * 6) + 1;
+                resultados.push(dado);
+                if (dado >= 5) sucessos++;
+            }
+
+            const resultadoDiv = document.getElementById('diceResult');
+            resultadoDiv.innerHTML = `Dados: [${resultados.join(', ')}] ➔ <strong>${sucessos} Sucesso(s)</strong>`;
+        }
+
+        // Ações das Fichas
+        function alterarStat(id, stat, delta, max = 6) {
+            if (papelAtual !== 'mestre' && stat === 'detalhes') return;
+            const char = fichas.find(f => f.id === id);
+            if (!char) return;
+
+            char[stat] = Math.max(0, Math.min(max, char[stat] + delta));
+            salvarDados();
         }
 
         function toggleRevelacao(id, campo) {
@@ -250,107 +479,166 @@
             if (!char) return;
 
             char.revelado[campo] = !char.revelado[campo];
+            salvarDados();
+        }
 
-            if (modoOnline && db) {
-                db.collection("fichas").doc(id).update({ revelado: char.revelado });
-            } else {
-                salvarLocal();
+        function deletarFicha(id) {
+            if (confirm("Deseja realmente remover esta ficha?")) {
+                fichas = fichas.filter(f => f.id !== id);
+                salvarDados();
             }
         }
 
-        function adicionarFichaExemplo() {
-            const novoInimigo = {
+        // Modal Logic
+        function abrirModal() { document.getElementById('modalFicha').style.display = 'flex'; }
+        function fecharModal() { document.getElementById('modalFicha').style.display = 'none'; }
+
+        function salvarNovaFicha() {
+            const nome = document.getElementById('novoNome').value.trim();
+            const tipo = document.getElementById('novoTipo').value;
+            const vidaMax = parseInt(document.getElementById('novaVida').value) || 6;
+            const detalhes = document.getElementById('novoDetalhes').value.trim();
+
+            if (!nome) return alert("Por favor, digite um nome!");
+
+            const nova = {
                 id: Date.now().toString(),
-                nome: "Infectado Nível " + Math.floor(Math.random() * 10),
-                tipo: "inimigo",
-                vida: 6,
+                nome: nome,
+                tipo: tipo,
+                vidaMax: vidaMax,
+                vidaAtual: vidaMax,
                 sobrecarga: 0,
-                detalhes: "Movimentos erráticos no escuro.",
-                revelado: { tudo: false, nome: false, vida: false }
+                adrenalina: 0,
+                detalhes: detalhes || "Nenhum detalhe informado.",
+                revelado: {
+                    nome: (tipo === 'aliado'),
+                    vida: (tipo === 'aliado'),
+                    detalhes: (tipo === 'aliado')
+                }
             };
-            fichas.push(novoInimigo);
-            salvarLocal();
+
+            fichas.push(nova);
+            salvarDados();
+            fecharModal();
+            document.getElementById('novoNome').value = '';
+            document.getElementById('novoDetalhes').value = '';
         }
 
+        // Renderização Principal
         function render() {
-            const container = document.getElementById('main-container');
-            container.innerHTML = '';
+            const gridAliados = document.getElementById('grid-aliados');
+            const gridInimigos = document.getElementById('grid-inimigos');
+
+            gridAliados.innerHTML = '';
+            gridInimigos.innerHTML = '';
 
             fichas.forEach(char => {
                 const isMestre = (papelAtual === 'mestre');
                 const isAliado = (char.tipo === 'aliado');
-                
-                // Regras de visibilidade para Jogadores
-                if (!isMestre && !isAliado && !char.revelado.nome && !char.revelado.vida && !char.revelado.tudo) {
-                    // Inimigo totalmente oculto para o jogador não aparece na tela!
+
+                // Regra de Filtro para a Visão do Jogador
+                if (!isMestre && !isAliado && !char.revelado.nome && !char.revelado.vida && !char.revelado.detalhes) {
+                    // Inimigo totalmente não revelado NÃO aparece na tela do jogador
                     return;
                 }
 
-                const nomeExibido = (isMestre || char.revelado.nome || isAliado) ? char.nome : "❓ Entidade Desconhecida";
-                
-                let cardHTML = `
-                    <div class="char-card ${char.tipo} ${(!char.revelado.tudo && !isAliado) ? 'oculto' : ''}">
+                const nomeExibido = (isMestre || char.revelado.nome || isAliado) ? char.nome : "❓ Ameaça Desconhecida";
+
+                const cardHTML = `
+                    <div class="char-card ${char.tipo} ${(!char.revelado.nome && !isAliado) ? 'oculto-mestre' : ''}">
                         <div class="char-header">
                             <div>
-                                <h3 style="color: #fff;">${nomeExibido}</h3>
+                                <div class="char-name">${nomeExibido}</div>
                                 <span class="badge ${isAliado ? 'badge-aliado' : 'badge-inimigo'}">${char.tipo}</span>
+                            </div>
+                            ${isMestre ? `<button class="btn" style="padding:2px 6px; font-size:0.7rem;" onclick="deletarFicha('${char.id}')">❌</button>` : ''}
+                        </div>
+
+                        <!-- BARRA DE VIDA -->
+                        <div class="stat-bar">
+                            ${(isMestre || char.revelado.vida || isAliado) ? `
+                                <div class="stat-header">
+                                    <span>❤️ VIDA</span>
+                                    <span>${char.vidaAtual} / ${char.vidaMax}</span>
+                                </div>
+                                <div class="boxes">
+                                    ${Array.from({length: char.vidaMax}, (_, i) => `
+                                        <div class="box ${i < char.vidaAtual ? 'filled-vida' : ''}" 
+                                             onclick="${isMestre ? `alterarStat('${char.id}', 'vidaAtual', ${i < char.vidaAtual ? -1 : 1}, ${char.vidaMax})` : ''}">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : `
+                                <div class="stat-header" style="font-style: italic; color: var(--text-muted);">
+                                    🔒 Status Vital Oculto
+                                </div>
+                            `}
+                        </div>
+
+                        <!-- SOBRECARGA E ADRENALINA -->
+                        <div class="resource-row">
+                            <div class="resource-item">
+                                <label>⚡ SOBRECARGA</label>
+                                <div class="boxes">
+                                    ${Array.from({length: 4}, (_, i) => `
+                                        <div class="box ${i < char.sobrecarga ? 'filled-sobrecarga' : ''}"
+                                             onclick="${isMestre ? `alterarStat('${char.id}', 'sobrecarga', ${i < char.sobrecarga ? -1 : 1}, 4)` : ''}">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="resource-item">
+                                <label>🔥 ADRENALINA</label>
+                                <div class="boxes">
+                                    ${Array.from({length: 4}, (_, i) => `
+                                        <div class="box ${i < char.adrenalina ? 'filled-adrenalina' : ''}"
+                                             onclick="${isMestre ? `alterarStat('${char.id}', 'adrenalina', ${i < char.adrenalina ? -1 : 1}, 4)` : ''}">
+                                        </div>
+                                    `).join('')}
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Barra de Vida -->
-                        ${(isMestre || char.revelado.vida || isAliado) ? `
-                            <div class="stat-bar">
-                                <div class="stat-header"><span>VIDA</span><span>${char.vida} / 6</span></div>
-                                <div class="boxes">
-                                    ${Array.from({length: 6}, (_, i) => `<div class="box ${i < char.vida ? 'filled-vida' : ''}"></div>`).join('')}
-                                </div>
-                            </div>
-                        ` : `
-                            <div class="stat-bar" style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">
-                                🔒 Condição física oculta pelo Mestre
-                            </div>
-                        `}
-
-                        <!-- Detalhes da Ficha / Segredos -->
-                        ${(isMestre || char.revelado.tudo || isAliado) ? `
-                            <div style="font-size: 0.8rem; background-color: #0d0d14; padding: 6px; border-radius: 4px;">
-                                <strong>Info:</strong> ${char.detalhes}
+                        <!-- DETALHES / SEGREDOS -->
+                        ${(isMestre || char.revelado.detalhes || isAliado) ? `
+                            <div style="font-size: 0.8rem; background-color: #0a0a10; padding: 8px; border-radius: 4px; border-left: 2px solid var(--accent-gold);">
+                                <strong>Descrição/Segredo:</strong> ${char.detalhes}
                             </div>
                         ` : ''}
 
-                        <!-- Controles de Visibilidade exclusivos do Mestre -->
+                        <!-- CONTROLES EXCLUSIVOS DO MESTRE (PAINEL DE VISIBILIDADE) -->
                         ${isMestre ? `
-                            <div class="visibility-controls">
-                                <strong>👁️ Liberar para os Jogadores:</strong>
-                                <button class="vis-btn ${char.revelado.nome ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'nome')">
-                                    ${char.revelado.nome ? '✓ Nome Revelado' : '✗ Nome Oculto'}
-                                </button>
-                                <button class="vis-btn ${char.revelado.vida ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'vida')">
-                                    ${char.revelado.vida ? '✓ Vida Revelada' : '✗ Vida Oculta'}
-                                </button>
-                                <button class="vis-btn ${char.revelado.tudo ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'tudo')">
-                                    ${char.revelado.tudo ? '✓ Ficha Completa Revelada' : '✗ Ficha Oculta'}
-                                </button>
+                            <div class="gm-controls">
+                                <div class="gm-title">
+                                    <span>👑 Visibilidade dos Jogadores</span>
+                                </div>
+                                <div class="vis-btn-group">
+                                    <button class="vis-btn ${char.revelado.nome ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'nome')">
+                                        ${char.revelado.nome ? '✓ Nome' : '✗ Nome'}
+                                    </button>
+                                    <button class="vis-btn ${char.revelado.vida ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'vida')">
+                                        ${char.revelado.vida ? '✓ Vida' : '✗ Vida'}
+                                    </button>
+                                    <button class="vis-btn ${char.revelado.detalhes ? 'ativo' : ''}" onclick="toggleRevelacao('${char.id}', 'detalhes')">
+                                        ${char.revelado.detalhes ? '✓ Segredos' : '✗ Segredos'}
+                                    </button>
+                                </div>
                             </div>
                         ` : ''}
                     </div>
                 `;
-                container.innerHTML += cardHTML;
+
+                if (isAliado) {
+                    gridAliados.innerHTML += cardHTML;
+                } else {
+                    gridInimigos.innerHTML += cardHTML;
+                }
             });
         }
 
-        // Conectividade em tempo real com Firebase (se ativado)
-        if (modoOnline && db) {
-            db.collection("fichas").onSnapshot((snapshot) => {
-                fichas = [];
-                snapshot.forEach((doc) => {
-                    fichas.push({ id: doc.id, ...doc.data() });
-                });
-                render();
-            });
-        } else {
-            render();
-        }
+        // Executa a primeira renderização
+        render();
     </script>
 </body>
 </html>
